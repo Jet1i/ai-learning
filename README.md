@@ -70,6 +70,14 @@
 | week12/monitor.py | 上线监控：平均 vs P95/P99、总体 vs 分类别、灰度回滚、黄金测试集回归 |
 | week12/bank-agent-demo.html | 银行智能客服 Agent 可点击演示（4 个场景，客户话说明每一步） |
 | week12/qa-log.md | 本周全部提问与解答 |
+| week13/harness.py | Harness 骨架：@tool 注册表自动生成 schema、假模型剧本 A–D、工具出错当观察结果（CATCH_ERRORS / ERROR_DETAIL 开关） |
+| week13/budget.py | 三个刹车：步数 / token 预算 / 死循环检测 + 停止原因（故意的坑：空格变体骗过指纹） |
+| week13/trace.py | JSONL trace（start/llm/tool/end，三色 token、真实 usage） |
+| week13/trace_view.py | 把 traces/*.jsonl 生成可逐格播放的 trace_view.html |
+| week13/real.py | 同一套 harness 换真 DeepSeek：结果不确定性、报错清楚 vs 模糊、真实 token 与缓存命中 |
+| week13/trunc_demo.py | trace 只记前 80 字符会漏掉藏在后面的注入指令 |
+| week13/context-player.html | 上下文播放器第 1 章（顺序 vs 并行累计 token） |
+| week13/qa-log.md | 本周全部提问与解答 |
 
 ## 运行
 ```bash

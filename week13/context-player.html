@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>上下文播放器 · 第 1 章 Agent 循环</title>
+<style>
+:root{--bg:#fafaf7;--card:#fff;--ink:#1f2328;--mute:#6b7280;--line:#e5e7eb;
+--sys:#7c5cff;--user:#2f6fe4;--asst:#14946b;--tool:#d6336c;--call:#e8730c;--hl:#ffe680}
+@media (prefers-color-scheme:dark){:root{--bg:#16171a;--card:#1f2125;--ink:#e6e6e6;--mute:#9aa0a6;--line:#33363c;--hl:#5c4b00}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--mute);font-size:13px;margin-bottom:12px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;margin:8px 0 14px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;border-radius:999px;cursor:pointer;font-size:13px}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.panel h3{font-size:13px;margin:0 0 6px;display:flex;justify-content:space-between;color:var(--mute);font-weight:600}
+.code{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 0;font:13px/1.6 ui-monospace,Menlo,monospace;overflow-x:auto}
+.ln{display:flex;padding:1px 12px;white-space:pre}
+.ln .n{color:var(--mute);width:24px;flex:none;text-align:right;margin-right:12px}
+.ln.on{background:var(--hl)}
+.ctx{border:2px dashed var(--line);border-radius:10px;padding:8px;min-height:200px;transition:border-color .2s}
+.ctx.send{border:2px solid #e6b800;box-shadow:0 0 0 3px rgba(230,184,0,.15)}
+.blk{background:var(--card);border-left:4px solid;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:13.5px}
+.blk.new{outline:2px solid #e6b800;animation:pop .35s}
+.blk .hd{display:flex;justify-content:space-between;font-size:12px;font-weight:600}
+.blk .hd span:last-child{color:var(--mute);font-weight:400}
+.tc{margin-top:4px;background:rgba(232,115,12,.1);border-radius:6px;padding:3px 8px;font:12.5px ui-monospace,Menlo,monospace;color:var(--call)}
+@keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1}}
+.meta{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:4px}
+.ctrl{display:flex;gap:8px;align-items:center;margin:14px 0 10px;flex-wrap:wrap}
+.ctrl button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 14px;border-radius:999px;cursor:pointer;font-size:14px}
+.ctrl button.pri{background:var(--ink);color:var(--bg)}
+.ctrl button:disabled{opacity:.4;cursor:default}
+.note{background:rgba(230,184,0,.12);border-left:4px solid #e6b800;border-radius:6px;padding:10px 14px;min-height:48px}
+.note b{color:#b38600;margin-right:6px}
+.bars{margin-top:22px}
+.bars h2{font-size:16px;margin:0 0 2px}
+.bar{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:13px}
+.bar .lab{width:84px;color:var(--mute)}
+.bar .track{flex:1;height:16px;background:rgba(127,127,127,.12);border-radius:4px;display:flex;overflow:hidden}
+.bar .seg{height:100%}
+.bar .val{width:80px;text-align:right}
+.sum{margin-top:8px;font-size:14px}
+.q{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.q h2{font-size:16px;margin:0 0 6px}
+.q li{margin:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>上下文播放器 · 第 1 章：Agent 循环到底往上下文里塞了什么</h1>
+<div class="sub">左边：代码跑到哪一行。右边：此刻的 messages 列表（也就是每次发给模型的全部内容）。下面：每次调用发出去多少 token。思路参考 NamiAgent 的配套可视化，例子用的是你第 4 周的"北京 vs 上海"。token 数是估算值。</div>
+<div class="legend">
+<span><i style="background:var(--sys)"></i>system + tools</span>
+<span><i style="background:var(--user)"></i>user</span>
+<span><i style="background:var(--asst)"></i>assistant</span>
+<span><i style="background:var(--call)"></i>tool_calls（在 assistant 里）</span>
+<span><i style="background:var(--tool)"></i>tool 结果</span>
+</div>
+<div class="tabs" id="tabs"></div>
+<div class="grid">
+  <div class="panel"><h3><span>agent.py（第 4 周写法）</span><span id="lnc"></span></h3><div class="code" id="code"></div></div>
+  <div class="panel"><h3><span id="ctxTitle">上下文 / messages</span><span></span></h3><div class="ctx" id="ctx"></div>
+  <div class="meta"><span id="nblk"></span><span id="ntok"></span></div></div>
+</div>
+<div class="ctrl">
+  <button id="prev">← 上一格</button>
+  <button id="play" class="pri">▶ 播放</button>
+  <button id="next">下一格 →</button>
+  <button id="reset">重来</button>
+  <span id="pos" style="color:var(--mute);font-size:13px"></span>
+</div>
+<div class="note" id="note"></div>
+<div class="bars"><h2>每次调用发出去多少 token</h2>
+<div class="sub">浅色 = 上一次已经发过、这次又重发的；深色 = 这一次新增的。</div>
+<div id="bars"></div><div class="sum" id="sum"></div></div>
+<div class="q"><h2>播完之后想一想（结论 + 依据）</h2>
+<ol>
+<li>"顺序调用"和"一次并行调用"最终上下文差不多长，为什么<b>累计</b>发出的 token 差这么多？如果任务要转 20 圈，累计量大概按什么规律涨？</li>
+<li>模型"记得"它上一步查过北京吗？它靠的是什么？如果第 2 次调用前把 tool 那一块删掉，会怎样？</li>
+<li>第 7 行那个 <code>break</code> 是谁决定的，模型还是你的代码？如果模型一直不停地要调工具，什么东西能拦住它？</li>
+</ol></div>
+</div>
+<script>
+const CODE=[
+'messages = [{"role":"system", ...}, {"role":"user", "content": task}]',
+'for step in range(MAX_STEPS):',
+'    resp = client.chat.completions.create(model=MODEL,',
+'                     messages=messages, tools=TOOLS)',
+'    msg = resp.choices[0].message',
+'    messages.append(msg)',
+'    if not msg.tool_calls:',
+'        print(msg.content); break       # 没要工具 = 做完了',
+'    for call in msg.tool_calls:',
+'        result = TOOL_FUNCS[call.function.name](**args)  # 你的代码在跑',
+'        messages.append({"role":"tool",',
+'            "tool_call_id": call.id, "content": result})'
+];
+const B={
+ sys:{k:'sys',t:'system + tools',tok:350,body:'你是一个助手，可以使用工具。<br>工具 get_weather(city)：返回城市当前气温'},
+ user:{k:'user',t:'user',tok:25,body:'北京现在多少度？比上海高还是低？'},
+ a1:{k:'asst',t:'assistant · 有 tool_calls',tok:60,body:'我先查一下北京。',tc:['get_weather({"city":"北京"})  id=call_1']},
+ t1:{k:'tool',t:'tool · tool_call_id = call_1',tok:38,body:'{"city":"北京","temp_c":12}'},
+ a2:{k:'asst',t:'assistant · 有 tool_calls',tok:60,body:'再查上海。',tc:['get_weather({"city":"上海"})  id=call_2']},
+ t2:{k:'tool',t:'tool · tool_call_id = call_2',tok:38,body:'{"city":"上海","temp_c":18}'},
+ aP:{k:'asst',t:'assistant · 有 2 个 tool_calls',tok:90,body:'两个城市一起查。',tc:['get_weather({"city":"北京"})  id=call_1','get_weather({"city":"上海"})  id=call_2']},
+ fin:{k:'asst',t:'assistant · 没有 tool_calls',tok:46,body:'北京现在 12°C，上海 18°C，北京比上海低 6°C。'}
+};
+const COL={sys:'var(--sys)',user:'var(--user)',asst:'var(--asst)',tool:'var(--tool)'};
+// frame: line(s), blocks, send(call#), tag, text
+const SC={
+ seq:{name:'顺序：一圈查一个城市',frames:[
+  {l:[1],b:['sys','user'],tag:'初始化',txt:'上下文里只有两样东西：system（含工具说明）和用户的问题。'},
+  {l:[3,4],b:['sys','user'],send:1,tag:'第 1 次调用',txt:'把整个 messages 发给模型。模型只看到这两块。'},
+  {l:[5,6],b:['sys','user','a1'],tag:'模型回复',txt:'模型没有直接回答，而是写了一个 tool_call：它只是<b>"说"</b>想调 get_weather，自己并不会执行。这条回复也要追加进 messages。'},
+  {l:[7],b:['sys','user','a1'],tag:'判断',txt:'tool_calls 不为空，所以不 break，继续往下走。'},
+  {l:[10],b:['sys','user','a1'],tag:'执行工具',txt:'真正去查天气的是<b>你的 Python 代码</b>，不是模型。'},
+  {l:[11,12],b:['sys','user','a1','t1'],tag:'写回结果',txt:'结果作为 role=tool 追加，并用 tool_call_id=call_1 对上是哪一次调用。'},
+  {l:[3,4],b:['sys','user','a1','t1'],send:2,tag:'第 2 次调用',txt:'回到循环开头。模型不记得上一次发生过什么，所以前面所有内容<b>又重发一遍</b>。'},
+  {l:[5,6],b:['sys','user','a1','t1','a2'],tag:'模型回复',txt:'它从上下文里"读到"北京已经查过了，于是要查上海。'},
+  {l:[10,11,12],b:['sys','user','a1','t1','a2','t2'],tag:'执行 + 写回',txt:'执行 get_weather(上海)，结果用 call_2 写回。'},
+  {l:[3,4],b:['sys','user','a1','t1','a2','t2'],send:3,tag:'第 3 次调用',txt:'第三次把<b>全部 6 块</b>发出去。'},
+  {l:[5,6],b:['sys','user','a1','t1','a2','t2','fin'],tag:'模型回复',txt:'这次没有 tool_calls，只有文字答案。'},
+  {l:[7,8],b:['sys','user','a1','t1','a2','t2','fin'],tag:'结束',txt:'代码看到 tool_calls 为空，就 break。一共 3 次调用。看下面：累计发出去的输入 token 比最终上下文大得多。'}
+ ]},
+ par:{name:'并行：一次要两个工具',frames:[
+  {l:[1],b:['sys','user'],tag:'初始化',txt:'同样的起点。'},
+  {l:[3,4],b:['sys','user'],send:1,tag:'第 1 次调用',txt:'发出 system + user。'},
+  {l:[5,6],b:['sys','user','aP'],tag:'模型回复',txt:'这次模型在<b>一条</b>回复里写了<b>两个</b> tool_calls（第 4 周 L1 练习里你遇到过）。'},
+  {l:[9,10],b:['sys','user','aP'],tag:'执行第 1 个',txt:'内层 for 循环：先执行 call_1（北京）。'},
+  {l:[11,12],b:['sys','user','aP','t1'],tag:'写回第 1 个',txt:'用 call_1 写回。'},
+  {l:[9,10,11,12],b:['sys','user','aP','t1','t2'],tag:'第 2 个',txt:'再执行 call_2（上海）并写回。每个 tool_call 都必须有一条对应的 tool 消息。'},
+  {l:[3,4],b:['sys','user','aP','t1','t2'],send:2,tag:'第 2 次调用',txt:'把 5 块全部发出去。'},
+  {l:[5,6],b:['sys','user','aP','t1','t2','fin'],tag:'模型回复',txt:'两个结果都在上下文里，直接给出答案。'},
+  {l:[7,8],b:['sys','user','aP','t1','t2','fin'],tag:'结束',txt:'只调了 2 次模型。和"顺序"那一栏比一比下面的累计 token。'}
+ ]}
+};
+let sc='seq',i=0,timer=null;
+const $=id=>document.getElementById(id);
+function tok(ids){return ids.reduce((s,k)=>s+B[k].tok,0)}
+function render(){
+ const F=SC[sc].frames,f=F[i],prev=i>0?F[i-1].b:[];
+ $('code').innerHTML=CODE.map((c,j)=>`<div class="ln${f.l.includes(j+1)?' on':''}"><span class="n">${j+1}</span>${c.replace(/</g,'&lt;')}</div>`).join('');
+ $('lnc').textContent=CODE.length+' 行';
+ $('ctx').className='ctx'+(f.send?' send':'');
+ $('ctxTitle').textContent='上下文 / messages'+(f.send?` → 正在发给模型（第 ${f.send} 次）`:'');
+ $('ctx').innerHTML=f.b.map(k=>{const x=B[k],isNew=!prev.includes(k)&&i>0;
+  return `<div class="blk${isNew?' new':''}" style="border-color:${COL[x.k]}"><div class="hd"><span style="color:${COL[x.k]}">${x.t}</span><span>≈${x.tok} tok</span></div><div>${x.body}</div>${(x.tc||[]).map(t=>`<div class="tc">tool_call  ${t}</div>`).join('')}</div>`}).join('');
+ $('nblk').textContent=f.b.length+' 块';$('ntok').textContent='≈ '+tok(f.b)+' tokens';
+ $('note').innerHTML=`<b>${f.tag}</b>${f.txt}`;
+ $('pos').textContent=(i+1)+' / '+F.length;
+ $('prev').disabled=i===0;$('next').disabled=i===F.length-1;
+ // bars
+ const sends=F.slice(0,i+1).filter(x=>x.send);let last=[],html='',cum=0;const MAX=650;
+ sends.forEach(s=>{const old=s.b.filter(k=>last.includes(k)),nw=s.b.filter(k=>!last.includes(k));
+  let segs='';old.forEach(k=>segs+=`<div class="seg" style="width:${B[k].tok/MAX*100}%;background:${COL[B[k].k]};opacity:.35"></div>`);
+  nw.forEach(k=>segs+=`<div class="seg" style="width:${B[k].tok/MAX*100}%;background:${COL[B[k].k]}"></div>`);
+  const t=tok(s.b);cum+=t;html+=`<div class="bar"><span class="lab">第 ${s.send} 次调用</span><div class="track">${segs}</div><span class="val">${t} tok</span></div>`;last=s.b;});
+ $('bars').innerHTML=html||'<div class="sub">还没调用模型。</div>';
+ const end=i===F.length-1;
+ $('sum').innerHTML=sends.length?`累计输入：<b>${cum}</b> tok${end?`　·　最终上下文：<b>${tok(f.b)}</b> tok`:''}`:'';
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='▶ 播放'}
+$('next').onclick=()=>{stop();if(i<SC[sc].frames.length-1){i++;render()}};
+$('prev').onclick=()=>{stop();if(i>0){i--;render()}};
+$('reset').onclick=()=>{stop();i=0;render()};
+$('play').onclick=()=>{if(timer){stop();return}
+ if(i===SC[sc].frames.length-1)i=0;$('play').textContent='⏸ 暂停';
+ timer=setInterval(()=>{if(i<SC[sc].frames.length-1){i++;render()}else stop()},1700)};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
+$('tabs').innerHTML=Object.entries(SC).map(([k,v])=>`<button data-k="${k}" class="${k===sc?'on':''}">${v.name}</button>`).join('');
+$('tabs').onclick=e=>{const k=e.target.dataset.k;if(!k)return;stop();sc=k;i=0;
+ [...$('tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.k===k));render()};
+render();
+</script>
+</body>
+</html>
