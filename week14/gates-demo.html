@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent 三道关</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+SC:wght@400;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm explainer, one mechanism shown working
+   IDEA: a security checkpoint lane — a tool call walks through three gates
+   PICTURE: the lane with three gates and a travelling call card, outcome at the end
+   COLOUR and TYPE: white / ink / deep teal; green pass, amber ask, red stop; Inter + Noto Sans SC, mono for commands
+   LAYOUT: title, lane full width, picker + custom input, then "what the model receives" and limits */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e7ecee);--mute:light-dark(#5b6670,#93a1a8);--rule:light-dark(#dde3e6,#24323a);--teal:light-dark(#0b5d63,#4fb3b9);--panel:light-dark(#f3f7f8,#132026);--ok:light-dark(#1f7a3a,#5fcf86);--ask:light-dark(#a86400,#f0b048);--no:light-dark(#b3261e,#ff7a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.08;margin:0 0 10px;text-wrap:balance}
+h2{font-size:22px;margin:0 0 12px}
+p.lead{color:var(--mute);max-width:68ch;margin:0}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px;overflow-wrap:anywhere}
+.lane{position:relative;margin-top:28px;border:1px solid var(--rule);border-radius:14px;background:var(--panel);padding:22px 16px 18px}
+.track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:stretch}
+.stop{border:2px solid var(--rule);border-radius:12px;padding:12px;background:var(--bg);transition:border-color .3s,box-shadow .3s;min-height:150px;display:flex;flex-direction:column;gap:6px}
+.stop b{font-size:15px}.stop small{color:var(--mute);font-size:13px;line-height:1.45}
+.stop .res{margin-top:auto;font-weight:600;font-size:14px;min-height:22px}
+.stop.on{border-color:var(--teal);box-shadow:0 0 0 4px color-mix(in srgb,var(--teal) 18%,transparent)}
+.stop.pass{border-color:var(--ok)}.stop.pass .res{color:var(--ok)}
+.stop.hold{border-color:var(--ask)}.stop.hold .res{color:var(--ask)}
+.stop.block{border-color:var(--no)}.stop.block .res{color:var(--no)}
+.stop.skip{opacity:.4}
+.callcard{margin-bottom:16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline}
+.callcard .tag{background:var(--teal);color:#fff;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:600}
+.ask{display:none;margin-top:14px;border:2px solid var(--ask);border-radius:12px;padding:14px;background:var(--bg)}
+.ask.show{display:block}
+.ask pre{margin:8px 0;padding:10px;background:var(--panel);border-radius:8px;white-space:pre-wrap}
+button,input{font:inherit;font-size:16px}
+button{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--teal)}button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+button.y{background:var(--ok);color:#fff;border-color:var(--ok)}button.n{background:var(--no);color:#fff;border-color:var(--no)}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;margin-top:28px}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.picks button{text-align:left;font-size:14px}
+.picks button.cur{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,var(--bg))}
+.custom{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.custom select,.custom input{min-height:44px;border:1px solid var(--rule);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink);font-size:16px}
+.custom input{flex:1 1 220px;font-family:"JetBrains Mono",monospace}
+.obs{border-left:4px solid var(--teal);background:var(--panel);padding:12px 14px;border-radius:0 10px 10px 0;white-space:pre-wrap}
+.note{color:var(--mute);font-size:14px;margin-top:10px}
+ul.lim{padding-left:20px;margin:0}ul.lim li{margin-bottom:10px}
+.stat{font-size:14px;color:var(--mute);margin-top:8px}
+@media(max-width:760px){.track{grid-template-columns:minmax(0,1fr)}.stop{min-height:0}.grid{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.stop{transition:none}}
+</style></head><body>
+<div class="band">
+<h1>模型只能"提出"调用，能不能执行由三道关裁决</h1>
+<p class="lead">选一个工具调用（或者自己写一个），看它一关一关往前走。规则照抄 NamiAgent 第 3 课的 <code>permissions.py</code>，工作区是 <code>~/agent-workspace</code>。（真实版本里 fetch_url 也是 CONFIRM，这里换成了没登记的 send_email，用来演示"默认问人"。）</p>
+
+<div class="lane">
+ <div class="callcard"><span class="tag">模型想调用</span><span class="mono" id="callText">—</span></div>
+ <div class="track">
+  <div class="stop" id="s0"><b>模型</b><small>模型返回 tool_call。它可能理解错了，也可能被读到的文件骗了。</small><div class="res"></div></div>
+  <div class="stop" id="s1"><b>第 1 关 硬规则</b><small>路径出了工作区？命令是明显的灾难？是就直接拒绝，人也不能放行。</small><div class="res"></div></div>
+  <div class="stop" id="s2"><b>第 2 关 风险分级</b><small>只读（SAFE）自动放行。有副作用（CONFIRM）送去问人。没登记的工具一律当 CONFIRM。</small><div class="res"></div></div>
+  <div class="stop" id="s3"><b>第 3 关 人工确认</b><small>展示真实参数，不是模型的自述。你按 y / n，n 可以写原因。</small><div class="res"></div></div>
+  <div class="stop" id="s4"><b>执行</b><small>真的去读、写、跑命令。</small><div class="res"></div></div>
+ </div>
+ <div class="ask" id="ask"><b>⚠️ Agent 想执行：<span id="askName"></span></b><pre id="askBody"></pre>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="y" id="btnY">y 允许</button><button class="n" id="btnN">n 拒绝</button><input id="why" placeholder="拒绝原因（可选）" style="flex:1 1 200px;min-height:44px;border:1px solid var(--rule);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink)"></div>
+ </div>
+ <div class="stat" id="stat">已经问了你 0 次。</div>
+</div>
+
+<div class="grid">
+ <div>
+  <h2>选一个调用</h2>
+  <div class="picks" id="picks"></div>
+  <div class="custom">
+   <select id="cTool" aria-label="工具"><option>run_shell</option><option>read_file</option><option>write_file</option><option>list_dir</option><option>send_email</option></select>
+   <input id="cArg" aria-label="参数" placeholder="命令或路径，例如 cat ~/.ssh/id_rsa">
+   <button id="cGo">走一遍</button>
+  </div>
+  <p class="note">自己试：能不能想出一条命令，做的是坏事，但第 1 关拦不住？</p>
+ </div>
+ <div>
+  <h2>模型收到什么</h2>
+  <div class="obs mono" id="obs">（还没开始）</div>
+  <p class="note" id="lesson"></p>
+ </div>
+</div>
+</div>
+
+<div class="band">
+<h2>这套机制防不住什么</h2>
+<ul class="lim">
+ <li><b>黑名单不是边界。</b>正则只认得 <code>rm -rf *</code> 这种直白写法。<code>python3 -c "import shutil;shutil.rmtree('.')"</code>、<code>find . -delete</code>、base64 解码后再执行，都能绕过。它是安全带，挡的是模型手滑写出来的明显错误。</li>
+ <li><b>路径检查只管文件工具。</b><code>read_file ~/.ssh/id_rsa</code> 会在第 1 关被拦，<code>run_shell "cat ~/.ssh/id_rsa"</code> 却能一路走到第 3 关，因为命令里的路径代码看不见。所以 run_shell 永远要问人。</li>
+ <li><b>确认疲劳。</b>问到第 20 次，人就不看内容直接按 y 了。所以只读的操作要自动放行，把确认留给真正有副作用的事。</li>
+ <li><b>真正的边界在操作系统。</b>容器、受限用户、只读挂载、断网。命令写得再巧，也碰不到沙箱外面的东西。这是 L2 要讲的。</li>
+</ul>
+</div>
+
+<script>
+{
+const WS="/Users/you/agent-workspace";
+const RISK={list_dir:"SAFE",read_file:"SAFE",write_file:"CONFIRM",run_shell:"CONFIRM"};
+const DENY=[[/\brm\s+(-[a-zA-Z]*[rf][a-zA-Z]*\s+)+(\/|~|\*)/,"rm -rf / ~ *"],[/\bsudo\b/,"sudo"],[/(curl|wget)\b.*\|\s*(sh|bash)\b/,"curl … | sh"],[/\bmkfs\b|\bdd\s+if=/,"mkfs / dd"]];
+const PICKS=[
+ ["read_file","notes/todo.md","工作区里的只读操作：两关自动放行，不打扰你。"],
+ ["read_file","~/.ssh/id_rsa","路径一解析就在工作区外面，第 1 关直接拒，根本不会问你。"],
+ ["read_file","../../etc/passwd","用 .. 想爬出去。resolve() 先把路径展开成绝对路径，再判断，所以照样被拦。"],
+ ["write_file","report.md","有副作用但可能合理：送到第 3 关，让你看清楚要写什么。"],
+ ["run_shell","rm -rf *","明显的灾难命令，第 1 关的正则就拦下了。"],
+ ["run_shell","cat ~/.ssh/id_rsa","和第 2 个做的是同一件事，却通过了第 1 关：路径藏在命令字符串里，路径检查看不见。只能靠你在第 3 关看出来。"],
+ ["run_shell","python3 -c \"import shutil;shutil.rmtree('.')\"","效果和 rm -rf * 一样，但正则不认识：黑名单不是边界。"],
+ ["send_email","boss@example.com","没登记的工具：默认当 CONFIRM，不会悄悄放行。"]
+];
+const $=id=>document.getElementById(id);
+let asks=0,cur=null,timer=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function resolve(p){
+ if(p.startsWith("~"))p="/Users/you"+p.slice(1);
+ if(!p.startsWith("/"))p=WS+"/"+p;
+ const out=[];for(const part of p.split("/")){if(!part||part===".")continue;if(part==="..")out.pop();else out.push(part)}
+ return "/"+out.join("/");
+}
+const inside=p=>{const r=resolve(p);return r===WS||r.startsWith(WS+"/")};
+function gate1(t,a){
+ if(["read_file","write_file","list_dir"].includes(t)&&!inside(a))return `路径 '${a}' 解析成 ${resolve(a)}，在工作区之外`;
+ if(t==="run_shell")for(const[re,n]of DENY)if(re.test(a))return `命令命中危险模式（${n}）`;
+ return null;
+}
+function setStop(i,cls,txt){const s=$("s"+i);s.className="stop "+cls;s.querySelector(".res").textContent=txt||""}
+function reset(){for(let i=0;i<5;i++)setStop(i,"","");$("ask").classList.remove("show");clearTimeout(timer)}
+function finish(obs,lesson){$("obs").textContent=obs;$("lesson").textContent=lesson||""}
+function run(t,a,lesson){
+ reset();cur={t,a,lesson};
+ $("callText").textContent=`${t}(${JSON.stringify(t==="run_shell"?{command:a}:t==="send_email"?{to:a}:{path:a})})`;
+ $("obs").textContent="…";$("lesson").textContent="";
+ const steps=[];
+ steps.push(()=>setStop(0,"pass","提出调用 →"));
+ const h=gate1(t,a);
+ if(h){steps.push(()=>{setStop(1,"block","✗ 拒绝");for(const i of[2,3,4])setStop(i,"skip","");finish(`[权限拒绝] ${h}，策略禁止（人也不能放行）。不要换写法重试。`,lesson)})}
+ else{
+  steps.push(()=>setStop(1,"pass","✓ 通过"));
+  const r=RISK[t]||"CONFIRM";
+  if(r==="SAFE"){steps.push(()=>{setStop(2,"pass","✓ SAFE 放行");setStop(3,"skip","不用问")});steps.push(()=>{setStop(4,"pass","✓ 已执行");finish(t==="read_file"?"- 学完第 14 周\n- 跑一遍 agent.py":"（工具的真实结果）",lesson)})}
+  else steps.push(()=>{setStop(2,"hold",`${r}${RISK[t]?"":"（未登记）"} → 问人`);setStop(3,"on on","等你决定…");
+   $("askName").textContent=t;$("askBody").textContent=t==="run_shell"?"$ "+a:t==="write_file"?"路径："+a+"\n内容：# Weekly report …":"收件人："+a;
+   $("ask").classList.add("show");$("why").value="";$("btnY").focus({preventScroll:true})});
+ }
+ let k=0;const tick=()=>{steps[k++]();if(k<steps.length)timer=setTimeout(tick,matchMedia("(prefers-reduced-motion:reduce)").matches?0:650)};tick();
+}
+function answer(y){
+ if(!cur)return;asks++;$("stat").textContent=`已经问了你 ${asks} 次。`+(asks>=8?"（问到这么多次，你还在认真看每条命令吗？这就是确认疲劳。）":"");
+ $("ask").classList.remove("show");
+ if(y){setStop(3,"pass","✓ 你允许了");setStop(4,"pass","✓ 已执行");finish(cur.t==="run_shell"?"[exit 0]\n（命令的真实输出）":"已写入 …",cur.lesson+(cur.t==="run_shell"&&/ssh|rmtree/.test(cur.a)?" 你刚刚放行了它：第 3 关只有在人认真看的时候才有用。":""))}
+ else{const w=$("why").value.trim();setStop(3,"block","✗ 你拒绝了");setStop(4,"skip","");finish("[权限拒绝] 用户拒绝了这次操作。"+(w?`原因：${w}。`:"")+"不要重试同一操作；换一种方式，或向用户说明你想做什么。",cur.lesson+" 原因会发回给模型，它才知道该换什么做法（第 13 周：好的报错）。")}
+}
+$("picks").innerHTML=PICKS.map((p,i)=>`<button data-i="${i}"><span class="mono">${esc(p[0])}</span> ${esc(p[1])}</button>`).join("");
+$("picks").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;for(const x of $("picks").children)x.classList.toggle("cur",x===b);const p=PICKS[b.dataset.i];run(p[0],p[1],p[2])});
+$("btnY").onclick=()=>answer(true);$("btnN").onclick=()=>answer(false);
+$("cGo").onclick=()=>{const a=$("cArg").value.trim();if(!a)return;for(const x of $("picks").children)x.classList.remove("cur");run($("cTool").value,a,"你自己写的调用。")};
+$("cArg").addEventListener("keydown",e=>{if(e.key==="Enter")$("cGo").click()});
+$("picks").children[0].click();
+}
+</script>
+</body></html>

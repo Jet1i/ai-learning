@@ -78,6 +78,9 @@
 | week13/trunc_demo.py | trace 只记前 80 字符会漏掉藏在后面的注入指令 |
 | week13/context-player.html | 上下文播放器第 1 章（顺序 vs 并行累计 token） |
 | week13/qa-log.md | 本周全部提问与解答 |
+| week14/play.sh | 闯关启动器：重置练习工作区（藏注入的来信 + 工作区外假机密），启动 NamiAgent（web / sandbox / 终端） |
+| week14/sandbox_web.py | 把 NamiAgent 的 run_shell 关进 macOS 沙箱（sandbox-exec）：点"允许"也读不到家目录 |
+| week14/gates-demo.html | 权限三道关可点击动画（硬规则 → 风险分级 → 人工确认，及黑名单绕过） |
 
 ## 运行
 ```bash

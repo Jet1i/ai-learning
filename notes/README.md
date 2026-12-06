@@ -17,6 +17,7 @@
 | 11 | TCO（API vs 自建）、GPU 选型、云上 4 层、Prompt 注入与代码护栏、租户隔离/脱敏/审计、项目 2 方案书 | [week11](week11-tco-security.md) | 约 1.7/5 | 写依据和数字、prefill 看算力、私有化按峰值买、自建便宜要说跟谁比、三要素漏不可信内容 |
 | 12 | 多模态（图片 token、CLIP vs VLM）、多 Agent（拆不拆、交接）、上线监控（P99、分类别、灰度样本、回归）、客户版方案书 + 演示 | [week12](week12-multimodal-multiagent-launch.md) · [客户版方案书](https://claude.ai/artifact/LYNdk3P7pT6V3iHWNTnvrB) | 约 2.5/5 | 每句结论跟依据、合规检查在回答之后、防呆不是格式校验、小样本灰度不可靠、不承诺模型不犯错 |
 | 13 | Harness 骨架：@tool 注册表、工具出错当观察结果、三个刹车（步数/token/死循环）、JSONL trace + 播放器、假模型 vs 真 DeepSeek、前缀缓存 | [week13](week13-harness.md) · [Trace 播放器](https://claude.ai/artifact/CyMgxt9mv9GgfmG2wPiSiN) | 约 1.3/5 | 每题带字段/数字依据、好报错 4 要素、放弃也是失败（trace 显示正常结束）、日志写入前脱敏、假模型能指定故障 |
+| 14 | 权限三道关（硬规则/风险分级/人工确认）、resolve 与软链接、黑名单 vs 白名单、macOS 沙箱实测、审批与沙箱两根轴、提示词注入与致命三件套（跟 NamiAgent 网页版闯关） | [week14](week14-permissions-sandbox.md) · [三道关动画](https://claude.ai/artifact/KewQoZiAFvZEoDn8A8QMgS) | 约 2.6/5 | 说清被哪一关哪条规则拦下、黑名单拦不住 cat、沙箱是内核执行检查、沙箱保底看规则单、售前回答要有最坏情况 + 恢复 |
 
 ## 每篇笔记的固定结构
 一句话总结 → 核心概念 → 关键代码 → 实验结果 → 我的提问与解答 → 易错点 → 复习题
