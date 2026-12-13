@@ -19,6 +19,7 @@
 | 13 | Harness 骨架：@tool 注册表、工具出错当观察结果、三个刹车（步数/token/死循环）、JSONL trace + 播放器、假模型 vs 真 DeepSeek、前缀缓存 | [week13](week13-harness.md) · [Trace 播放器](https://claude.ai/artifact/CyMgxt9mv9GgfmG2wPiSiN) | 约 1.3/5 | 每题带字段/数字依据、好报错 4 要素、放弃也是失败（trace 显示正常结束）、日志写入前脱敏、假模型能指定故障 |
 | 14 | 权限三道关（硬规则/风险分级/人工确认）、resolve 与软链接、黑名单 vs 白名单、macOS 沙箱实测、审批与沙箱两根轴、提示词注入与致命三件套（跟 NamiAgent 网页版闯关） | [week14](week14-permissions-sandbox.md) · [三道关动画](https://claude.ai/artifact/KewQoZiAFvZEoDn8A8QMgS) | 约 2.6/5 | 说清被哪一关哪条规则拦下、黑名单拦不住 cat、沙箱是内核执行检查、沙箱保底看规则单、售前回答要有最坏情况 + 恢复 |
 | 15 | 上下文工程三层：截断（留记号 + 回头路）、清理旧工具结果（要点写进 assistant）、摘要压缩（规矩会丢，工具层打码最可靠）、循环何时停、前缀缓存与账单（时间放最后、攒批清理）（跟 NamiAgent 网页版闯关） | [week15](week15-context-engineering.md) | 约 2.9/5 | 截断要留记号、清理 ≠ 压缩、压缩保留规矩靠运气、输出检查是黑名单、前缀从第一个 token 比、两种 KV cache 别混 |
+| 16 | 计划模式（/plan、只读由代码强制、审批复用确认）、子 Agent 继承计划模式、待办清单 update_plan、子 Agent 上下文隔离与交接丢约束、模型出错时 harness 的三层（跟 NamiAgent 网页版拆设计闯关） | [week16](week16-planning-subagents.md) | 约 2.0/5 | 第一个弹窗是什么、退出计划模式由代码按人的动作决定、补洞要守所有等价路径、子 Agent 结构化交回、精确字段用代码核对、售前讲最坏情况 + 恢复 |
 
 ## 每篇笔记的固定结构
 一句话总结 → 核心概念 → 关键代码 → 实验结果 → 我的提问与解答 → 易错点 → 复习题

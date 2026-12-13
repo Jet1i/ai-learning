@@ -84,6 +84,9 @@
 | week15/play.sh | 闯关启动器：重置工作区（会议纪要 + 客户 A–E 拜访记录），启动带上下文旋钮的 NamiAgent 网页版 |
 | week15/ctx_web.py | 调小截断/清理/压缩阈值（CTX_TRUNC/SOFT/HARD/OFF），终端打印 ✂️🧹🗜️ 和 💰 缓存命中账单（CTX_TIME=1 时间放最前破坏缓存） |
 | week15/qa-log.md | 本周全部提问与解答 |
+| week16/play.sh | 闯关启动器：重置工作区（小店 shop/ + 10 条客户反馈），按关卡 1/2/2b/3/3b/4/4b 拆掉一个设计后启动 NamiAgent 网页版 |
+| week16/plan_web.py | 拆设计开关：PLAN_ENFORCE=0（计划模式只靠提示词）、SUB_INHERIT=0（子 Agent 不继承）、TODO_OFF、SUB_OFF、STEPS、CTX_SOFT/HARD |
+| week16/data/ | 玩具数据：会员 9 折小店（价格表错别字）、10 条反馈（全部 vs 只看 11 月结论不同，埋交接丢约束） |
 
 ## 运行
 ```bash
