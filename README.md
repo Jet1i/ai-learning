@@ -81,6 +81,9 @@
 | week14/play.sh | 闯关启动器：重置练习工作区（藏注入的来信 + 工作区外假机密），启动 NamiAgent（web / sandbox / 终端） |
 | week14/sandbox_web.py | 把 NamiAgent 的 run_shell 关进 macOS 沙箱（sandbox-exec）：点"允许"也读不到家目录 |
 | week14/gates-demo.html | 权限三道关可点击动画（硬规则 → 风险分级 → 人工确认，及黑名单绕过） |
+| week15/play.sh | 闯关启动器：重置工作区（会议纪要 + 客户 A–E 拜访记录），启动带上下文旋钮的 NamiAgent 网页版 |
+| week15/ctx_web.py | 调小截断/清理/压缩阈值（CTX_TRUNC/SOFT/HARD/OFF），终端打印 ✂️🧹🗜️ 和 💰 缓存命中账单（CTX_TIME=1 时间放最前破坏缓存） |
+| week15/qa-log.md | 本周全部提问与解答 |
 
 ## 运行
 ```bash
