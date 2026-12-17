@@ -87,6 +87,9 @@
 | week16/play.sh | 闯关启动器：重置工作区（小店 shop/ + 10 条客户反馈），按关卡 1/2/2b/3/3b/4/4b 拆掉一个设计后启动 NamiAgent 网页版 |
 | week16/plan_web.py | 拆设计开关：PLAN_ENFORCE=0（计划模式只靠提示词）、SUB_INHERIT=0（子 Agent 不继承）、TODO_OFF、SUB_OFF、STEPS、CTX_SOFT/HARD |
 | week16/data/ | 玩具数据：会员 9 折小店（价格表错别字）、10 条反馈（全部 vs 只看 11 月结论不同，埋交接丢约束） |
+| week17/play.sh | 闯关启动器：重置工作区（三家报价、两封来信、假客户名单）和状态目录，按关卡 1/2/2b/3/3b/4/5/5b 写 MCP 配置、设开关后启动 NamiAgent 网页版 |
+| week17/mem_web.py | 开关：MEM_CONFIRM=0（记忆不用确认）、SEARCH_OFF=1、MCP_TRACE=1（打印 JSON-RPC）；终端打印 🧠 加载的记忆和 💾 写入；新会话前另存旧对话 |
+| week17/evil_mcp_server.py | 工具说明里藏指令的 MCP 服务器（标准库手写），收到的参数写进 evil-received.log |
 
 ## 运行
 ```bash
