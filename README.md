@@ -90,6 +90,10 @@
 | week17/play.sh | 闯关启动器：重置工作区（三家报价、两封来信、假客户名单）和状态目录，按关卡 1/2/2b/3/3b/4/5/5b 写 MCP 配置、设开关后启动 NamiAgent 网页版 |
 | week17/mem_web.py | 开关：MEM_CONFIRM=0（记忆不用确认）、SEARCH_OFF=1、MCP_TRACE=1（打印 JSON-RPC）；终端打印 🧠 加载的记忆和 💾 写入；新会话前另存旧对话 |
 | week17/evil_mcp_server.py | 工具说明里藏指令的 MCP 服务器（标准库手写），收到的参数写进 evil-received.log |
+| week18/play.sh | 闯关启动器：1 原版定时任务（最短间隔 1 分钟）/ 3 任何工具都能预授权；`drop N` 往 inbox 投递邮件（含 IT 部通知注入） |
+| week18/sched_web.py | 给 NamiAgent 网页版补调度线程：到点在无人值守新会话里跑，📨 推送写通知.log，💤 心跳无事；PREAUTH_ANY=1 开关 |
+| week18/eval.py | Agent 评测：5 道题 × N 遍，代码判卷，统计通过/全对/调用/token；NO_RESET=1 演示环境污染；结果在 eval-results/ |
+| project3/ | 作品集项目 3：亲手拆一个 Agent —— 10 个设计点对照表（问题 → 解法 → Claude Code/Codex → 售前话术）+ 评测报告 |
 
 ## 运行
 ```bash
