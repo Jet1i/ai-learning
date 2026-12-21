@@ -94,6 +94,9 @@
 | week18/sched_web.py | 给 NamiAgent 网页版补调度线程：到点在无人值守新会话里跑，📨 推送写通知.log，💤 心跳无事；PREAUTH_ANY=1 开关 |
 | week18/eval.py | Agent 评测：5 道题 × N 遍，代码判卷，统计通过/全对/调用/token；NO_RESET=1 演示环境污染；结果在 eval-results/ |
 | project3/ | 作品集项目 3：亲手拆一个 Agent —— 10 个设计点对照表（问题 → 解法 → Claude Code/Codex → 售前话术）+ 评测报告 |
+| cloud1/qwen1.py | 云平台实操：同一段 Function Calling 代码换 base_url 分别调 DeepSeek 和千问，对比工具调用、用时、token |
+| cloud1/kb_app.py | 调百炼「知识问答」应用（SSE 流式），跑项目 1 的同一批 14 道题；需 DASHSCOPE_API_KEY、BAILIAN_APP_ID、BAILIAN_WORKSPACE_ID |
+| cloud1/platform_run.txt | 平台版 14 道题的完整输出 |
 
 ## 运行
 ```bash
